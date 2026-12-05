@@ -7,8 +7,8 @@ import java.io.File;
 import java.util.HashMap;
 import java.util.Map;
 
-// Part of the game subsystem behind GameFacade:
-// loads the four game sounds once and plays them.
+// Facade Pattern - Subsystem
+// يحمل الاصوات الاربعه مره وحده ويشغلها
 public class SoundManager {
 
     private Map<String, Clip> clips = new HashMap<>();
