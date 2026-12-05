@@ -3,7 +3,6 @@ package com.zetcode.sprite;
 import com.zetcode.Commons;
 
 import javax.swing.ImageIcon;
-import java.awt.event.KeyEvent;
 
 public class Player extends Sprite {
 
@@ -44,33 +43,19 @@ public class Player extends Sprite {
         }
     }
 
-    public void keyPressed(KeyEvent e) {
+    // Called by GameFacade when a move command runs
+    public void moveLeft() {
 
-        int key = e.getKeyCode();
-
-        if (key == KeyEvent.VK_LEFT) {
-
-            dx = -2;
-        }
-
-        if (key == KeyEvent.VK_RIGHT) {
-
-            dx = 2;
-        }
+        dx = -2;
     }
 
-    public void keyReleased(KeyEvent e) {
+    public void moveRight() {
 
-        int key = e.getKeyCode();
+        dx = 2;
+    }
 
-        if (key == KeyEvent.VK_LEFT) {
+    public void stop() {
 
-            dx = 0;
-        }
-
-        if (key == KeyEvent.VK_RIGHT) {
-
-            dx = 0;
-        }
+        dx = 0;
     }
 }
