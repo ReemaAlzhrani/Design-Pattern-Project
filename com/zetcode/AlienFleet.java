@@ -9,10 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-// Part of the game subsystem behind GameFacade:
-// the 24 aliens and their bombs.
-// Builds the fleet with the Prototype (clone) and moves/draws it
-// through the Composite (AlienGroup).
+// Facade Pattern - Subsystem
+// كلاس الالينز (24 الين) والقنابل حقتهم، الفاساد هو اللي يكلمه
 public class AlienFleet {
 
     private final List<Alien> aliens = new ArrayList<>();
@@ -23,12 +21,12 @@ public class AlienFleet {
 
     public AlienFleet() {
 
-        // Prototype: one alien is created, the others are clones of it
+        // Prototype: نسوي الين واحد والباقي ننسخهم منه
         Alien prototype = new Alien(Commons.ALIEN_INIT_X, Commons.ALIEN_INIT_Y);
 
         for (int i = 0; i < 4; i++) {
 
-            // Composite: every row is a group inside the fleet
+            // Composite: كل صف قروب جوا الفليت
             AlienGroup row = new AlienGroup();
             fleet.add(row);
 
@@ -54,7 +52,7 @@ public class AlienFleet {
         return aliens;
     }
 
-    // Step down at a border, then move the whole fleet sideways
+    // لو وصلو الطرف ينزلون تحت وبعدين يتحركون يمين ويسار
     public void move() {
 
         for (Alien alien : aliens) {
@@ -76,11 +74,11 @@ public class AlienFleet {
             }
         }
 
-        // Composite - move all aliens
+        // Composite - نحرك كل الالينز مره وحده
         fleet.move(direction);
     }
 
-    // True when a living alien has reached the ground
+    // ترجع ترو لو فيه الين وصل الارض
     public boolean hasLanded() {
 
         for (Alien alien : aliens) {
@@ -93,7 +91,7 @@ public class AlienFleet {
         return false;
     }
 
-    // Randomly drop new bombs and move the falling ones
+    // ينزل قنابل عشوائي ويحرك اللي نازله
     public void updateBombs() {
 
         for (Alien alien : aliens) {
