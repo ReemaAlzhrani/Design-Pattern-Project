@@ -1,7 +1,7 @@
 package com.zetcode.command;
 
 // Command Pattern - Command
-// Every player action is wrapped in an object with one method: execute().
+// كل حركه للاعب صارت اوبجكت فيه ميثود وحده execute
 public interface Command {
 
     void execute();
