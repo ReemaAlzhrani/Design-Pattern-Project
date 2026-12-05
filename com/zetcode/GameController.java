@@ -8,13 +8,12 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.image.ImageObserver;
 
-// State Pattern - Context, and Command Pattern - Receiver.
-// Board holds only this object (like it holds only GameFacade in Stage 2).
-// It keeps the current GameState and passes every request to it.
-// The commands call its methods when a key is pressed or released.
+// State Pattern - Context + Command Pattern - Receiver
+// البورد ماعنده الا هذا الاوبجكت (زي ما كان عنده الفاساد بس في ستيج 2)
+// يحفظ الستيت الحاليه ويعطيها كل طلب
 public class GameController {
 
-    private final GameFacade game = new GameFacade(); // Facade (Stage 2)
+    private final GameFacade game = new GameFacade(); // الفاساد من ستيج 2
     private GameState state;
 
     public GameController() {
@@ -23,9 +22,7 @@ public class GameController {
         state = new PlayingState();
     }
 
-    // ---------------------------------------------------------------
-    // Called by Board on every timer tick and repaint
-    // ---------------------------------------------------------------
+    // البورد يناديها كل تك وكل رسم
 
     public void update() {
 
@@ -37,9 +34,7 @@ public class GameController {
         state.draw(this, g, observer);
     }
 
-    // ---------------------------------------------------------------
-    // Receiver: actions called by the commands
-    // ---------------------------------------------------------------
+    // Receiver: الكوماندز تنادي هذي الميثودز
 
     public void moveLeft() {
 
@@ -58,17 +53,15 @@ public class GameController {
 
     public void fire() {
 
-        state.fire(this);          // the state decides if firing is allowed
+        state.fire(this);          // الستيت تقرر يقدر يطلق ولا لا
     }
 
     public void togglePause() {
 
-        state.togglePause(this);   // the state decides what P means
+        state.togglePause(this);   // الستيت تقرر وش يسوي زر P
     }
 
-    // ---------------------------------------------------------------
-    // Context: used by the state classes
-    // ---------------------------------------------------------------
+    // Context: الستيتس تستخدمها
 
     public void setState(GameState state) {
 
@@ -80,7 +73,7 @@ public class GameController {
         return game;
     }
 
-    // Draws a message box in the middle of the board
+    // يرسم الرساله في نص الشاشه
     public void drawMessage(Graphics g, String message) {
 
         g.setColor(new Color(0, 32, 48));
