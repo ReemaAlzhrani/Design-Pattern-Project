@@ -1,72 +1,33 @@
 package com.zetcode;
 
-import javax.sound.sampled.AudioInputStream;
-import javax.sound.sampled.AudioSystem;
-import javax.sound.sampled.Clip;
-import java.io.File;
-import java.util.HashMap;
-import java.util.Map;
+import java.awt.EventQueue;
+import javax.swing.JFrame;
 
-// Facade Pattern - Subsystem
-// يحمل الاصوات الاربعه مره وحده ويشغلها
-public class SoundManager {
+public class SpaceInvaders extends JFrame  {
 
-    private Map<String, Clip> clips = new HashMap<>();
+    public SpaceInvaders() {
 
-    public SoundManager() {
-
-        clips.put("shot", loadClip("sounds/shot.wav"));
-        clips.put("win", loadClip("sounds/win.wav"));
-        clips.put("gameover", loadClip("sounds/gameover.wav"));
-        clips.put("explosion", loadClip("sounds/explosion.wav"));
+        initUI();
     }
 
-    public void playShot() {
+    private void initUI() {
 
-        play("shot");
+        add(Board.getInstance());
+
+        setTitle("Space Invaders");
+        setSize(Commons.BOARD_WIDTH, Commons.BOARD_HEIGHT);
+
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setResizable(false);
+        setLocationRelativeTo(null);
     }
 
-    public void playExplosion() {
+    public static void main(String[] args) {
 
-        play("explosion");
-    }
+        EventQueue.invokeLater(() -> {
 
-    public void playWin() {
-
-        play("win");
-    }
-
-    public void playGameOver() {
-
-        play("gameover");
-    }
-
-    // يحمل الصوت مره وحده من الملف
-    private Clip loadClip(String path) {
-
-        try {
-            AudioInputStream stream = AudioSystem.getAudioInputStream(new File(path));
-            Clip clip = AudioSystem.getClip();
-            clip.open(stream);
-            return clip;
-
-        } catch (Exception e) {
-            System.out.println("Could not load sound: " + path);
-            return null; // لو الصوت ما اشتغل، اللعبه تكمل عادي
-        }
-    }
-
-    // يشغل الصوت من البدايه
-    private void play(String name) {
-
-        Clip clip = clips.get(name);
-
-        if (clip == null) {
-            return;
-        }
-
-        clip.stop();
-        clip.setFramePosition(0);
-        clip.start();
+            var ex = new SpaceInvaders();
+            ex.setVisible(true);
+        });
     }
 }
