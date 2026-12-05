@@ -6,12 +6,11 @@ import com.zetcode.sprite.Shot;
 
 import java.util.List;
 
-// Part of the game subsystem behind GameFacade:
-// only answers "did something hit something?".
-// It changes nothing; GameFacade decides what happens after a hit.
+// Facade Pattern - Subsystem
+// بس يشيك اذا صار تصادم، ما يغير شي. الفاساد هو اللي يقرر وش يصير بعدها
 public class CollisionDetector {
 
-    // Returns the alien hit by the shot, or null if nothing was hit
+    // يرجع الالين اللي انضرب، ولو ما انضرب احد يرجع null
     public Alien findAlienHitByShot(Shot shot, List<Alien> aliens) {
 
         if (!shot.isVisible()) {
@@ -33,7 +32,7 @@ public class CollisionDetector {
         return null;
     }
 
-    // Returns the bomb that hit the player, or null if none did
+    // يرجع القنبله اللي جت في اللاعب، او null
     public Alien.Bomb findBombHittingPlayer(Player player, List<Alien> aliens) {
 
         if (!player.isVisible()) {
