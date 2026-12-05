@@ -6,9 +6,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 // Command Pattern - Invoker
-// Keeps a map from each key to its command. When a key is pressed or
-// released it looks up the command and calls execute(), without knowing
-// what the command does.
+// فيه ماب لكل زر والكوماند حقه، لما ينضغط الزر ينادي execute
+// وما يدري وش الكوماند يسوي
 public class InputHandler extends KeyAdapter {
 
     private final Map<Integer, Command> pressCommands = new HashMap<>();
