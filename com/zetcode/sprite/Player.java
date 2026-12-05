@@ -43,7 +43,7 @@ public class Player extends Sprite {
         }
     }
 
-    // Called by GameFacade when a move command runs
+    // الفاساد يناديها لما اللاعب يتحرك
     public void moveLeft() {
 
         dx = -2;
