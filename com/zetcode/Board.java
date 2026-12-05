@@ -1,89 +1,133 @@
 package com.zetcode;
 
-import com.zetcode.command.FireCommand;
-import com.zetcode.command.InputHandler;
-import com.zetcode.command.MoveLeftCommand;
-import com.zetcode.command.MoveRightCommand;
-import com.zetcode.command.PauseCommand;
-import com.zetcode.command.StopCommand;
+import com.zetcode.sprite.Alien;
+import com.zetcode.sprite.AlienGroup;
 
-import javax.swing.JPanel;
-import javax.swing.Timer;
-import java.awt.Color;
 import java.awt.Graphics;
-import java.awt.Toolkit;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.awt.event.KeyEvent;
+import java.awt.image.ImageObserver;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
 
-// Singleton (Stage 1) and Command client (Stage 3).
-// Board only does the Swing work: the window, the timer and the key bindings.
-// Every game request goes to GameController.
-public class Board extends JPanel {
+// Part of the game subsystem behind GameFacade:
+// the 24 aliens and their bombs.
+// Builds the fleet with the Prototype (clone) and moves/draws it
+// through the Composite (AlienGroup).
+public class AlienFleet {
 
-    private static Board instance; //برايفت عشان محد يوصل له من برا الكلاس وستاتيك عشان المتغيرات االكل يسوفها
-// انستانت عشن نحفظ نسخه وحده
+    private final List<Alien> aliens = new ArrayList<>();
+    private final AlienGroup fleet = new AlienGroup();
+    private final Random generator = new Random();
 
-    private final GameController controller = new GameController();
-    private Timer timer;
+    private int direction = -1;
 
-    private Board() { // عشان محد يوصل له من برا
+    public AlienFleet() {
 
-        initBoard();
+        // Prototype: one alien is created, the others are clones of it
+        Alien prototype = new Alien(Commons.ALIEN_INIT_X, Commons.ALIEN_INIT_Y);
+
+        for (int i = 0; i < 4; i++) {
+
+            // Composite: every row is a group inside the fleet
+            AlienGroup row = new AlienGroup();
+            fleet.add(row);
+
+            for (int j = 0; j < 6; j++) {
+
+                int x = Commons.ALIEN_INIT_X + 18 * j;
+                int y = Commons.ALIEN_INIT_Y + 18 * i;
+
+                Alien alien = prototype.clone();
+                alien.setX(x);
+                alien.setY(y);
+                alien.getBomb().setX(x);
+                alien.getBomb().setY(y);
+
+                aliens.add(alien);
+                row.add(alien);
+            }
+        }
     }
 
-    public static synchronized Board getInstance() {
-// ساينكرونايزد عشان مايكرر الاوبجكت مرتين
-        if (instance == null) {
-            instance = new Board();
+    public List<Alien> getAliens() {
+
+        return aliens;
+    }
+
+    // Step down at a border, then move the whole fleet sideways
+    public void move() {
+
+        for (Alien alien : aliens) {
+
+            if (!alien.isVisible()) {
+                continue;
+            }
+
+            int x = alien.getX();
+
+            if (x >= Commons.BOARD_WIDTH - Commons.BORDER_RIGHT && direction != -1) {
+                direction = -1;
+                fleet.moveDown(Commons.GO_DOWN);
+            }
+
+            if (x <= Commons.BORDER_LEFT && direction != 1) {
+                direction = 1;
+                fleet.moveDown(Commons.GO_DOWN);
+            }
         }
 
-        return instance;
+        // Composite - move all aliens
+        fleet.move(direction);
     }
 
-    private void initBoard() {
+    // True when a living alien has reached the ground
+    public boolean hasLanded() {
 
-        addKeyListener(createInputHandler());
-        setFocusable(true);
-        setBackground(Color.black);
+        for (Alien alien : aliens) {
 
-        timer = new Timer(Commons.DELAY, new GameCycle());
-        timer.start();
+            if (alien.isVisible() && alien.getY() > Commons.GROUND - Commons.ALIEN_HEIGHT) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
-    // Command: Board is the client that links each key to its command
-    private InputHandler createInputHandler() {
+    // Randomly drop new bombs and move the falling ones
+    public void updateBombs() {
 
-        InputHandler input = new InputHandler();
+        for (Alien alien : aliens) {
 
-        input.bindPress(KeyEvent.VK_LEFT, new MoveLeftCommand(controller));
-        input.bindPress(KeyEvent.VK_RIGHT, new MoveRightCommand(controller));
-        input.bindPress(KeyEvent.VK_SPACE, new FireCommand(controller));
-        input.bindPress(KeyEvent.VK_P, new PauseCommand(controller));
+            Alien.Bomb bomb = alien.getBomb();
 
-        input.bindRelease(KeyEvent.VK_LEFT, new StopCommand(controller));
-        input.bindRelease(KeyEvent.VK_RIGHT, new StopCommand(controller));
+            if (generator.nextInt(15) == Commons.CHANCE && alien.isVisible() && bomb.isDestroyed()) {
+                bomb.setDestroyed(false);
+                bomb.setX(alien.getX());
+                bomb.setY(alien.getY());
+            }
 
-        return input;
+            if (!bomb.isDestroyed()) {
+
+                bomb.setY(bomb.getY() + 1);
+
+                if (bomb.getY() >= Commons.GROUND - Commons.BOMB_HEIGHT) {
+                    bomb.setDestroyed(true);
+                }
+            }
+        }
     }
 
-    @Override
-    public void paintComponent(Graphics g) {
+    public void draw(Graphics g, ImageObserver observer) {
 
-        super.paintComponent(g);
+        fleet.draw(g, observer);
 
-        controller.draw(g, this);
+        for (Alien alien : aliens) {
 
-        Toolkit.getDefaultToolkit().sync();
-    }
+            Alien.Bomb bomb = alien.getBomb();
 
-    private class GameCycle implements ActionListener {
-
-        @Override
-        public void actionPerformed(ActionEvent e) {
-
-            controller.update();
-            repaint();
+            if (!bomb.isDestroyed()) {
+                g.drawImage(bomb.getImage(), bomb.getX(), bomb.getY(), observer);
+            }
         }
     }
 }
