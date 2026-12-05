@@ -3,10 +3,10 @@ package com.zetcode.command;
 import com.zetcode.GameController;
 
 // Command Pattern - ConcreteCommand
-// Fires a shot (only if the current game state allows it).
+// يطلق طلقه (لو الستيت تسمح)
 public class FireCommand implements Command {
 
-    private final GameController controller;   // the receiver
+    private final GameController controller;   // الريسيفر
 
     public FireCommand(GameController controller) {
 
