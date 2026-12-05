@@ -10,15 +10,13 @@ import java.awt.Image;
 import java.awt.image.ImageObserver;
 
 // Facade Pattern - Facade
-// The client talks only to this class. Behind it is the game subsystem:
-// AlienFleet, CollisionDetector, SoundManager, Player and Shot.
-// Each public method is one simple request; the facade passes the work
-// to the subsystem classes and only decides what happens next.
+// الكلاينت يكلم هذا الكلاس بس، وهو يوزع الشغل على السب سستم
+// (AlienFleet, CollisionDetector, SoundManager, Player, Shot)
 public class GameFacade {
 
     private static final String WIN_MESSAGE = "Game won!";
 
-    // Subsystem
+    // السب سستم
     private final SoundManager sound = new SoundManager();
     private final CollisionDetector collisions = new CollisionDetector();
     private AlienFleet fleet;
@@ -31,11 +29,9 @@ public class GameFacade {
     private boolean gameOver;
     private String message;
 
-    // ---------------------------------------------------------------
-    // Requests from the client
-    // ---------------------------------------------------------------
+    // الميثودز اللي الكلاينت يستخدمها
 
-    // Creates the player, the shot and the 24 aliens
+    // يسوي اللاعب والطلقه والالينز
     public void newGame() {
 
         fleet = new AlienFleet();
@@ -47,8 +43,7 @@ public class GameFacade {
         message = "";
     }
 
-    // One step of the game. It also decides if the game has ended
-    // and plays the right sound, so the client never needs the rules.
+    // خطوه وحده من اللعبه + يشيك اذا خلصت اللعبه ويشغل الصوت المناسب
     public void update() {
 
         if (gameOver) {
@@ -115,7 +110,7 @@ public class GameFacade {
         player.stop();
     }
 
-    // The player fires: a new shot and its sound
+    // اللاعب يطلق: طلقه جديده وصوتها
     public void fire() {
 
         if (!gameOver && !shot.isVisible()) {
@@ -129,15 +124,13 @@ public class GameFacade {
         return gameOver;
     }
 
-    // "Game won!", "Game Over" or "Invasion!"
+    // رساله النهايه (فوز او خساره)
     public String getMessage() {
 
         return message;
     }
 
-    // ---------------------------------------------------------------
-    // Hidden work inside the facade
-    // ---------------------------------------------------------------
+    // شغل داخلي محد يشوفه من برا
 
     private void updateShot() {
 
