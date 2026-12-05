@@ -1,57 +1,39 @@
 package com.zetcode;
 
-import com.zetcode.sprite.Alien;
-import com.zetcode.sprite.AlienGroup;
-import com.zetcode.sprite.Player;
-import com.zetcode.sprite.Shot;
+import com.zetcode.command.FireCommand;
+import com.zetcode.command.InputHandler;
+import com.zetcode.command.MoveLeftCommand;
+import com.zetcode.command.MoveRightCommand;
+import com.zetcode.command.PauseCommand;
+import com.zetcode.command.StopCommand;
 
-import javax.swing.ImageIcon;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Random;
 
+// Singleton (Stage 1) and Command client (Stage 3).
+// Board only does the Swing work: the window, the timer and the key bindings.
+// Every game request goes to GameController.
 public class Board extends JPanel {
 
-    private static Board instance; //برايفت عشان محد يوصل له من برا الكلاس وستاتيك عشان المتغيرات االكل يسوفها 
-// انستانت عشن نحفظ نسخه وحده 
-    private Dimension d;
-    private List<Alien> aliens;
-    private AlienGroup alienFleet;
-    private Player player;
-    private Shot shot;
-    
-    private int direction = -1;
-    private int deaths = 0;
+    private static Board instance; //برايفت عشان محد يوصل له من برا الكلاس وستاتيك عشان المتغيرات االكل يسوفها
+// انستانت عشن نحفظ نسخه وحده
 
-    private boolean inGame = true;
-    private String explImg = "src/images/explosion.png";
-    private String message = "Game Over";
-
+    private final GameController controller = new GameController();
     private Timer timer;
 
-    private SoundFacade sound = new SoundFacade(); // Facade للصوت
-
-
-    private Board() { // عشان محد يوصل له من برا 
+    private Board() { // عشان محد يوصل له من برا
 
         initBoard();
     }
 
-
     public static synchronized Board getInstance() {
-// ساينكرونايزد عشان مايكرر الاوبجكت مرتين 
+// ساينكرونايزد عشان مايكرر الاوبجكت مرتين
         if (instance == null) {
             instance = new Board();
         }
@@ -61,297 +43,38 @@ public class Board extends JPanel {
 
     private void initBoard() {
 
-        addKeyListener(new TAdapter());
+        addKeyListener(createInputHandler());
         setFocusable(true);
-        d = new Dimension(Commons.BOARD_WIDTH, Commons.BOARD_HEIGHT);
         setBackground(Color.black);
 
         timer = new Timer(Commons.DELAY, new GameCycle());
         timer.start();
-
-        gameInit();
     }
 
-    private void gameInit() {
+    // Command: Board is the client that links each key to its command
+    private InputHandler createInputHandler() {
 
-        aliens = new ArrayList<>();
-        alienFleet = new AlienGroup();
+        InputHandler input = new InputHandler();
 
-        Alien alienPrototype = new Alien(
-                Commons.ALIEN_INIT_X,
-                Commons.ALIEN_INIT_Y
-        );
+        input.bindPress(KeyEvent.VK_LEFT, new MoveLeftCommand(controller));
+        input.bindPress(KeyEvent.VK_RIGHT, new MoveRightCommand(controller));
+        input.bindPress(KeyEvent.VK_SPACE, new FireCommand(controller));
+        input.bindPress(KeyEvent.VK_P, new PauseCommand(controller));
 
-        for (int i = 0; i < 4; i++) {
+        input.bindRelease(KeyEvent.VK_LEFT, new StopCommand(controller));
+        input.bindRelease(KeyEvent.VK_RIGHT, new StopCommand(controller));
 
-            AlienGroup row = new AlienGroup();
-            alienFleet.add(row);
-
-            for (int j = 0; j < 6; j++) {
-
-                int x = Commons.ALIEN_INIT_X + 18 * j;
-                int y = Commons.ALIEN_INIT_Y + 18 * i;
-
-                Alien alien = alienPrototype.clone();
-
-                alien.setX(x);
-                alien.setY(y);
-
-                alien.getBomb().setX(x);
-                alien.getBomb().setY(y);
-
-                aliens.add(alien);
-                row.add(alien);
-            }
-        }
-
-        player = new Player();
-        shot = new Shot();
-    }
-
-    private void drawAliens(Graphics g) {
-
-        alienFleet.draw(g, this);
-    }
-
-    private void drawPlayer(Graphics g) {
-
-        if (player.isVisible()) {
-
-            g.drawImage(player.getImage(), player.getX(), player.getY(), this);
-        }
-
-        if (player.isDying()) {
-
-            player.die();
-            inGame = false;
-        }
-    }
-
-    private void drawShot(Graphics g) {
-
-        if (shot.isVisible()) {
-
-            g.drawImage(shot.getImage(), shot.getX(), shot.getY(), this);
-        }
-    }
-
-    private void drawBombing(Graphics g) {
-
-        for (Alien a : aliens) {
-
-            Alien.Bomb b = a.getBomb();
-
-            if (!b.isDestroyed()) {
-
-                g.drawImage(b.getImage(), b.getX(), b.getY(), this);
-            }
-        }
+        return input;
     }
 
     @Override
     public void paintComponent(Graphics g) {
+
         super.paintComponent(g);
 
-        doDrawing(g);
-    }
-
-    private void doDrawing(Graphics g) {
-
-        g.setColor(Color.black);
-        g.fillRect(0, 0, d.width, d.height);
-        g.setColor(Color.green);
-
-        if (inGame) {
-
-            g.drawLine(0, Commons.GROUND,
-                    Commons.BOARD_WIDTH, Commons.GROUND);
-
-            drawAliens(g);
-            drawPlayer(g);
-            drawShot(g);
-            drawBombing(g);
-
-        } else {
-
-            if (timer.isRunning()) {
-                timer.stop();
-
-                if (!message.equals("Game won!")) {
-                    sound.playGameOver(); // صوت الخساره
-                }
-            }
-
-            gameOver(g);
-        }
+        controller.draw(g, this);
 
         Toolkit.getDefaultToolkit().sync();
-    }
-
-    private void gameOver(Graphics g) {
-
-        g.setColor(Color.black);
-        g.fillRect(0, 0, Commons.BOARD_WIDTH, Commons.BOARD_HEIGHT);
-
-        g.setColor(new Color(0, 32, 48));
-        g.fillRect(50, Commons.BOARD_WIDTH / 2 - 30, Commons.BOARD_WIDTH - 100, 50);
-        g.setColor(Color.white);
-        g.drawRect(50, Commons.BOARD_WIDTH / 2 - 30, Commons.BOARD_WIDTH - 100, 50);
-
-        var small = new Font("Helvetica", Font.BOLD, 14);
-        var fontMetrics = this.getFontMetrics(small);
-
-        g.setColor(Color.white);
-        g.setFont(small);
-        g.drawString(message, (Commons.BOARD_WIDTH - fontMetrics.stringWidth(message)) / 2,
-                Commons.BOARD_WIDTH / 2);
-    }
-
-    private void update() {
-
-        if (deaths == Commons.NUMBER_OF_ALIENS_TO_DESTROY) {
-
-            inGame = false;
-            timer.stop();
-            message = "Game won!";
-            sound.playWin(); // صوت الفوز
-        }
-
-        // player
-        player.act();
-
-        // shot
-        if (shot.isVisible()) {
-
-            int shotX = shot.getX();
-            int shotY = shot.getY();
-
-            for (Alien alien : aliens) {
-
-                int alienX = alien.getX();
-                int alienY = alien.getY();
-
-                if (alien.isVisible() && shot.isVisible()) {
-                    if (shotX >= alienX
-                            && shotX <= alienX + Commons.ALIEN_WIDTH
-                            && shotY >= alienY
-                            && shotY <= alienY + Commons.ALIEN_HEIGHT) {
-
-                        var ii = new ImageIcon(explImg);
-                        alien.setImage(ii.getImage());
-                        alien.setDying(true);
-                        deaths++;
-
-                        sound.playExplosion(); // صوت الانفجار لما يصيب الالين
-
-                        shot.die();
-                    }
-                }
-            }
-
-            int y = shot.getY();
-            y -= 4;
-
-            if (y < 0) {
-                shot.die();
-            } else {
-                shot.setY(y);
-            }
-        }
-
-        // aliens
-
-        for (Alien alien : aliens) {
-
-            if (!alien.isVisible()) {
-                continue;
-            }
-
-            int x = alien.getX();
-
-            if (x >= Commons.BOARD_WIDTH - Commons.BORDER_RIGHT && direction != -1) {
-
-                direction = -1;
-                alienFleet.moveDown(Commons.GO_DOWN);
-            }
-
-            if (x <= Commons.BORDER_LEFT && direction != 1) {
-
-                direction = 1;
-                alienFleet.moveDown(Commons.GO_DOWN);
-            }
-        }
-
-        Iterator<Alien> it = aliens.iterator();
-
-        while (it.hasNext()) {
-
-            Alien alien = it.next();
-
-            if (alien.isVisible()) {
-
-                int y = alien.getY();
-
-                if (y > Commons.GROUND - Commons.ALIEN_HEIGHT) {
-                    inGame = false;
-                    message = "Invasion!";
-                }
-            }
-        }
-
-        // Composite - move all aliens
-        alienFleet.move(direction);
-
-        // bombs
-        var generator = new Random();
-
-        for (Alien alien : aliens) {
-
-            int shot = generator.nextInt(15);
-            Alien.Bomb bomb = alien.getBomb();
-
-            if (shot == Commons.CHANCE && alien.isVisible() && bomb.isDestroyed()) {
-
-                bomb.setDestroyed(false);
-                bomb.setX(alien.getX());
-                bomb.setY(alien.getY());
-            }
-
-            int bombX = bomb.getX();
-            int bombY = bomb.getY();
-            int playerX = player.getX();
-            int playerY = player.getY();
-
-            if (player.isVisible() && !bomb.isDestroyed()) {
-
-                if (bombX >= (playerX)
-                        && bombX <= (playerX + Commons.PLAYER_WIDTH)
-                        && bombY >= (playerY)
-                        && bombY <= (playerY + Commons.PLAYER_HEIGHT)) {
-
-                    var ii = new ImageIcon(explImg);
-                    player.setImage(ii.getImage());
-                    player.setDying(true);
-                    bomb.setDestroyed(true);
-                }
-            }
-
-            if (!bomb.isDestroyed()) {
-
-                bomb.setY(bomb.getY() + 1);
-
-                if (bomb.getY() >= Commons.GROUND - Commons.BOMB_HEIGHT) {
-
-                    bomb.setDestroyed(true);
-                }
-            }
-        }
-    }
-
-    private void doGameCycle() {
-
-        update();
-        repaint();
     }
 
     private class GameCycle implements ActionListener {
@@ -359,39 +82,8 @@ public class Board extends JPanel {
         @Override
         public void actionPerformed(ActionEvent e) {
 
-            doGameCycle();
-        }
-    }
-
-    private class TAdapter extends KeyAdapter {
-
-        @Override
-        public void keyReleased(KeyEvent e) {
-
-            player.keyReleased(e);
-        }
-
-        @Override
-        public void keyPressed(KeyEvent e) {
-
-            player.keyPressed(e);
-
-            int x = player.getX();
-            int y = player.getY();
-
-            int key = e.getKeyCode();
-
-            if (key == KeyEvent.VK_SPACE) {
-
-                if (inGame) {
-
-                    if (!shot.isVisible()) {
-
-                        shot = new Shot(x, y);
-                        sound.playShot(); // صوت النار
-                    }
-                }
-            }
+            controller.update();
+            repaint();
         }
     }
 }
